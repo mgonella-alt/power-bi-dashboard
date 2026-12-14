@@ -1,0 +1,29 @@
+/// One row per stock code, with its most common description and a keyword-derived theme.
+table Product
+
+	column StockCode
+		dataType: string
+		isKey
+		summarizeBy: none
+		sourceColumn: StockCode
+
+	column Product
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Product
+
+	/// Analyst grouping from keywords in the description (not a source field).
+	column Theme
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Theme
+
+	partition Product = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "products.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"StockCode", type text}, {"Product", type text}, {"Theme", type text}}, "en-GB")
+				in
+				    Typed

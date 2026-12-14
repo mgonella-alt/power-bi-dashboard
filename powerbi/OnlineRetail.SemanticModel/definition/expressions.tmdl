@@ -1,0 +1,2 @@
+/// Folder holding the CSV files from data/ (must end with a backslash).
+expression DataFolder = "C:\PowerBI\power-bi-dashboard\data\" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Online Retail Sales: Power BI Report</title>
+<meta name="description" content="Power BI star schema and DAX on 1m real UK online-retail invoice lines: revenue, seasonality, markets, cancellations and customer loyalty.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Online Retail Sales: Power BI Report">
+<meta property="og:description" content="Power BI star schema and DAX on 1m real UK online-retail invoice lines: revenue, seasonality, markets, cancellations and customer loyalty.">
+<meta property="og:url" content="https://mgonella-alt.github.io/power-bi-dashboard/">
+<meta property="og:image" content="https://mgonella-alt.github.io/power-bi-dashboard/images/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta name="twitter:card" content="summary_large_image">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root{color-scheme:light;
+ --page:#f6f7f9;--surface:#ffffff;--ink:#191919;--ink2:#666666;--grid:#e7e7e7;--axis:#c2c2c2;--ring:rgba(11,11,11,.10);
+ --accent:#257de0;--good:#006c10;--bad:#c23435;
+ --s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--s6:#008a17;--s7:#6a4ce2;--s8:#ec4647;--muted:#b9bec7;}
+:root[data-theme="dark"]{color-scheme:dark;
+ --page:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;--ring:rgba(255,255,255,.10);
+ --accent:#338ced;--good:#53c556;--bad:#eb6263;
+ --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23;--s7:#9887ef;--s8:#eb6263;--muted:#4a4f57;}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--page);color:var(--ink);line-height:1.45}
+.wrap{max-width:1280px;margin:0 auto;padding:28px 24px 48px}
+header{display:flex;justify-content:space-between;gap:24px;align-items:flex-start;flex-wrap:wrap;margin-bottom:20px}
+.eyebrow{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-size:1.85rem;font-weight:750;letter-spacing:-.01em;margin:4px 0 6px}
+.lede{color:var(--ink2);max-width:760px}
+.meta{font-size:.8rem;color:var(--ink2);text-align:right}
+.meta a{color:var(--accent)}
+.controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 18px}
+.controls label{font-size:.8rem;color:var(--ink2);font-weight:600}
+select,button{font:inherit;font-size:.85rem;color:var(--ink);background:var(--surface);border:1px solid var(--ring);border-radius:8px;padding:7px 12px;cursor:pointer}
+button:hover,select:hover{border-color:var(--axis)}
+.seg{display:inline-flex;border:1px solid var(--ring);border-radius:8px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;border-radius:0;padding:7px 14px}
+.seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+.spacer{flex:1}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:18px}
+.kpi{background:var(--surface);border:1px solid var(--ring);border-radius:12px;padding:16px 18px}
+.kpi .l{font-size:.78rem;color:var(--ink2);font-weight:600}
+.kpi .v{font-size:1.9rem;font-weight:750;margin-top:2px;letter-spacing:-.01em}
+.kpi .n{font-size:.78rem;color:var(--ink2);margin-top:2px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--ring);border-radius:12px;padding:16px 18px 14px;min-width:0}
+.card.span2{grid-column:span 2}
+.card h2{font-size:1rem;font-weight:700}
+.card .sub{font-size:.82rem;color:var(--ink2);margin:2px 0 10px}
+.card .head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.card .tbtn{font-size:.72rem;padding:4px 9px;white-space:nowrap}
+.cv{position:relative;height:300px}
+.card.tall .cv{height:420px}
+.tbl{display:none;max-height:300px;overflow:auto}
+.card.showtable .tbl{display:block}.card.showtable .cv{display:none}
+table{border-collapse:collapse;width:100%;font-size:.82rem;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--grid)}
+th{color:var(--ink2);font-weight:600;position:sticky;top:0;background:var(--surface)}
+td.num,th.num{text-align:right}
+.static .tbl{display:block;max-height:420px}
+section.notes{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+section.notes .card ul{padding-left:18px;margin-top:8px}
+section.notes .card li{margin:6px 0;font-size:.9rem}
+footer{margin-top:22px;font-size:.78rem;color:var(--ink2);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+@media(max-width:860px){.grid,section.notes{grid-template-columns:1fr}.card.span2{grid-column:auto}.meta{text-align:left}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <div>
+  <div class="eyebrow">Business intelligence · Retail · Power BI</div>
+  <h1>Online Retail Sales: Power BI Report</h1>
+  <p class="lede">Two years of invoice lines from a UK online gift wholesaler (Dec 2009 – Dec 2011): revenue trend and seasonality, markets, product themes, cancellations and customer loyalty. Built as a Power BI star-schema model with DAX measures; this page is its live web twin.</p>
+ </div>
+ <div class="meta">Michael Gonella &middot; Data Analytics Portfolio<br>Data: Online Retail II, UCI Machine Learning Repository (Chen, 2019), CC BY 4.0. archive.ics.uci.edu/dataset/502/online+retail+ii (copy via github.com/dsfsi/dsfsi-datasets, retrieved 14 Dec 2026)</div>
+</header>
+<div class="controls">
+ <label for="view">Period</label><select id="view"><option value="All (Dec 2009 – Dec 2011)">All (Dec 2009 – Dec 2011)</option><option value="2010">2010</option><option value="2011 (to 9 Dec)">2011 (to 9 Dec)</option></select>
+ <span class="spacer"></span>
+ <div class="seg" role="group" aria-label="Theme"><button id="tLight" aria-pressed="true">Light</button><button id="tDark" aria-pressed="false">Dark</button></div>
+</div>
+<div class="kpis" id="kpis"></div>
+<div class="grid" id="grid"></div>
+<section class="notes">
+ <div class="card"><h2>Key findings</h2><ul><li>Net revenue was £9.01m in 2011 to 9 December, +2.7% on the same dates in 2010 (£8.78m). Orders fell 4% (18,907 to 18,223) while average order value rose 9% (£476 to £520): fewer, larger orders.</li><li>Trade is strongly seasonal: September to November brought 39% of January–November revenue in 2010 and 41% in 2011, peaking at £1.43m in November 2011, as wholesale buyers stock up for Christmas.</li><li>The UK is 85% of net revenue. Europe outside the UK adds 13%, led by Ireland (EIRE, £603.1k), the Netherlands (£546.1k) and Germany (£374.6k); the rest of the world is 1.5%.</li><li>Revenue is concentrated in a loyal base: the top 10% of 5,852 registered customers bring 63% of registered-customer revenue, and 72% of customers ordered more than once. Guest checkouts with no customer ID are 14% of revenue.</li><li>Cancellations were 3.6% of gross sales (£716.5k), but two single-line orders of 80,995 and 74,215 units, each cancelled the same day, account for £245.7k of that; without them the rate is 2.4%. Kitchen &amp; dining is the biggest theme (26% of revenue) and the Regency cakestand the top product (£314.0k).</li></ul></div>
+ <div class="card"><h2>Data &amp; method</h2><ul><li>Source rows: 1,067,371 invoice lines (matches the UCI documentation). Removed 34,335 exact duplicate rows, 5,801 postage, fee, bank-charge, manual and adjustment lines (codes such as POST, DOT, M, AMAZONFEE, B) and 5,963 zero-price lines: 1,021,272 merchandise lines remain.</li><li>Net revenue = sale lines (quantity × unit price) minus cancellation lines (invoices starting with C). Orders = distinct sale invoices. Customers = registered customer IDs; 22% of lines have no customer ID and are grouped as Guest.</li><li>Year-on-year compares 1 Jan – 9 Dec in both years because the data ends on 9 December 2011 (the Power BI measure Net Revenue (ly) does the same). Product themes are a keyword grouping of descriptions, not a source field.</li><li>Same star schema as the Power BI model: Sales fact (invoice lines) with Date, Product, Customer and Country dimensions. Every figure here is computed in pandas from data/; the Power BI DAX measures use the same definitions.</li></ul></div>
+</section>
+<footer><span>Built with Python (pandas) and Chart.js &middot; hover any chart for values, or switch it to a table.</span><span>Data: UCI Online Retail II (CC BY 4.0)</span></footer>
+</div>
+<script>
+const SPEC={"defaultView":"All (Dec 2009 – Dec 2011)","views":{"All (Dec 2009 – Dec 2011)":{"kpis":[["Net revenue","£18.93m","Dec 2009 – 9 Dec 2011"],["Orders","39,516","Average order value £497"],["Registered customers","5,852","Guest checkouts: 14% of revenue"],["Cancellation rate","3.6%","£716.5k of £19.64m gross sales"]],"charts":[{"type":"line","title":"Net revenue by month","sub":"Sales minus cancellations; Dec 2011 runs to the 9th only","labels":["Dec 09","Jan 10","Feb 10","Mar 10","Apr 10","May 10","Jun 10","Jul 10","Aug 10","Sep 10","Oct 10","Nov 10","Dec 10","Jan 11","Feb 11","Mar 11","Apr 11","May 11","Jun 11","Jul 11","Aug 11","Sep 11","Oct 11","Nov 11","Dec 11"],"series":[{"name":"Net revenue","data":[778343.08,604831.79,525334.23,752102.13,636315.67,606299.14,670209.73,615861.59,661640.12,841556.7,1068984.91,1394601.8,758090.5,578855.19,499464.35,679329.21,482061.93,731004.77,723845.14,676812.08,701289.93,1011339.74,1061701.22,1427124.54,440399.56]}],"fmt":"gbp","span":2},{"type":"hbar","title":"Net revenue by product theme","sub":"Themes are grouped from product descriptions","labels":["Kitchen & dining","Home decor","Bags & storage","Lighting & candles","Cards, wrap & stationery","Toys, games & crafts","Other","Christmas","Garden & outdoor","Jewellery & accessories"],"series":[{"name":"Net revenue","data":[4841387.95,3774457.58,2523707.61,1685848.57,1436948.73,1341425.23,1219655.22,873027.34,633097.23,597843.59]}],"fmt":"gbp"},{"type":"hbar","title":"Top 10 export markets","sub":"UK is 85% of net revenue; these are the largest of the rest","labels":["EIRE","Netherlands","Germany","France","Australia","Switzerland","Spain","Sweden","Denmark","Belgium"],"series":[{"name":"Net revenue","data":[603116.61,546095.43,374573.51,293431.2,166282.15,92918.06,84811.56,84345.17,63355.59,56598.89]}],"fmt":"gbp"},{"type":"hbar","title":"Cancellation rate by theme","sub":"Cancelled value as % of gross sales","labels":["Cards, wrap & stationery","Bags & storage","Lighting & candles","Kitchen & dining","Other","Toys, games & crafts","Home decor","Jewellery & accessories","Christmas","Garden & outdoor"],"series":[{"name":"Cancellation rate","data":[11.7959,4.6648,3.965,3.0142,2.5857,2.4921,1.97,1.9202,1.8396,1.5801]}],"fmt":"pct"},{"type":"bar","title":"Orders by hour of day","sub":"Distinct sale invoices by hour placed (UK time)","labels":["07:00","08:00","09:00","10:00","11:00","12:00","13:00","14:00","15:00","16:00","17:00","18:00","19:00","20:00"],"series":[{"name":"Orders","data":[76.0,995.0,2720.0,4563.0,4837.0,6369.0,5638.0,4974.0,4487.0,2628.0,1381.0,465.0,330.0,53.0]}],"fmt":"int"},{"type":"bar","title":"Net revenue by customer type and month","sub":"Returning = first order in an earlier month (data starts Dec 2009, so every customer is new that month)","labels":["Dec 09","Jan 10","Feb 10","Mar 10","Apr 10","May 10","Jun 10","Jul 10","Aug 10","Sep 10","Oct 10","Nov 10","Dec 10","Jan 11","Feb 11","Mar 11","Apr 11","May 11","Jun 11","Jul 11","Aug 11","Sep 11","Oct 11","Nov 11","Dec 11"],"series":[{"name":"Returning customers","data":[0.0,370324.13,321228.56,450352.4,453843.19,447634.19,479554.99,497643.33,522294.36,621402.45,815714.11,971498.32,521365.53,421320.97,391269.89,498737.18,381559.59,603025.27,558528.84,537942.92,568566.12,829095.75,865144.05,1033780.19,314944.62],"slot":0},{"name":"New customers","data":[658581.66,156066.03,164681.46,206110.62,121325.59,108114.69,122953.26,66839.26,59963.52,156782.14,170625.27,149582.23,26528.39,50109.37,42748.28,74400.87,39568.18,47288.97,82100.37,42271.81,44039.01,92712.99,95898.44,79321.93,23207.4],"slot":1},{"name":"Guest (no ID)","data":[119761.42,78441.63,39424.21,95639.11,61146.89,50550.26,67701.48,51379.0,79382.24,63372.11,82645.53,273521.25,210196.58,107424.85,65446.18,106191.16,60934.16,80690.53,83215.93,96597.35,88684.8,89531.0,100658.73,314022.42,102247.54],"color":"muted"}],"fmt":"gbp","stacked":true,"span":2},{"type":"table","title":"Top 12 products by net revenue","sub":"Units and cancellation rate alongside","columns":["Product","Theme","Net revenue","Units sold","Cancellation rate"],"rows":[["Regency Cakestand 3 Tier","Kitchen & dining",314045.02,26478.0,5.0048],["White Hanging Heart T-Light Holder","Lighting & candles",251781.63,94719.0,3.5943],["Jumbo Bag Red Retrospot","Bags & storage",180512.16,97176.0,1.1872],["Party Bunting","Toys, games & crafts",147079.73,28200.0,0.8351],["Assorted Colour Bird Ornament","Garden & outdoor",128550.42,80082.0,0.5985],["Paper Chain Kit 50'S Christmas","Christmas",116298.59,35084.0,1.2413],["Chilli Lights","Lighting & candles",79905.13,15841.0,0.7894],["Small Popcorn Holder","Kitchen & dining",78903.62,88499.0,0.7754],["Jumbo Bag Pink Polkadot","Bags & storage",75457.64,39437.0,1.1359],["Rotating Silver Angels T-Light Hldr","Lighting & candles",70969.95,31409.0,0.4635],["Lunch Bag Red Retrospot","Bags & storage",69722.54,40317.0,1.946],["Jumbo Bag Strawberry","Bags & storage",68489.89,37061.0,0.7424]],"colfmt":["text","text","gbpf","int","pct"],"span":2}]},"2010":{"kpis":[["Net revenue","£9.14m","Full calendar year"],["Orders","19,627","Average order value £478"],["Registered customers","4,205","Guest checkouts: 13% of revenue"],["Cancellation rate","2.5%","£238.6k of £9.37m gross sales"]],"charts":[{"type":"line","title":"Net revenue by month, 2010","sub":"Peak in November","labels":["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],"series":[{"name":"2010","data":[604831.79,525334.23,752102.13,636315.67,606299.14,670209.73,615861.59,661640.12,841556.7,1068984.91,1394601.8,758090.5]}],"fmt":"gbp","span":2},{"type":"hbar","title":"Net revenue by product theme","sub":"Themes are grouped from product descriptions","labels":["Kitchen & dining","Home decor","Bags & storage","Lighting & candles","Cards, wrap & stationery","Toys, games & crafts","Other","Christmas","Garden & outdoor","Jewellery & accessories"],"series":[{"name":"Net revenue","data":[2281665.92,1812357.1,1125235.59,848868.83,731018.83,674016.9,647198.27,387205.37,319825.18,308436.32]}],"fmt":"gbp"},{"type":"hbar","title":"Top 10 export markets","sub":"UK is 86% of net revenue; these are the largest of the rest","labels":["EIRE","Netherlands","Germany","France","Sweden","Denmark","Switzerland","Australia","Spain","Channel Islands"],"series":[{"name":"Net revenue","data":[333638.6,256324.64,178083.25,114846.92,51565.26,45102.49,41190.53,30247.0,27017.81,21283.57]}],"fmt":"gbp"},{"type":"hbar","title":"Cancellation rate by theme","sub":"Cancelled value as % of gross sales","labels":["Lighting & candles","Other","Kitchen & dining","Toys, games & crafts","Jewellery & accessories","Cards, wrap & stationery","Home decor","Christmas","Bags & storage","Garden & outdoor"],"series":[{"name":"Cancellation rate","data":[4.6723,3.0214,2.8275,2.3225,2.2389,2.1379,1.967,1.9081,1.8876,1.7765]}],"fmt":"pct"},{"type":"bar","title":"Orders by hour of day","sub":"Distinct sale invoices by hour placed (UK time)","labels":["07:00","08:00","09:00","10:00","11:00","12:00","13:00","14:00","15:00","16:00","17:00","18:00","19:00","20:00"],"series":[{"name":"Orders","data":[37.0,435.0,1276.0,2248.0,2442.0,3113.0,2894.0,2537.0,2183.0,1299.0,704.0,256.0,171.0,32.0]}],"fmt":"int"},{"type":"bar","title":"Net revenue by customer type and month","sub":"Returning = first order in an earlier month (data starts Dec 2009, so every customer is new that month)","labels":["Jan 10","Feb 10","Mar 10","Apr 10","May 10","Jun 10","Jul 10","Aug 10","Sep 10","Oct 10","Nov 10","Dec 10"],"series":[{"name":"Returning customers","data":[370324.13,321228.56,450352.4,453843.19,447634.19,479554.99,497643.33,522294.36,621402.45,815714.11,971498.32,521365.53],"slot":0},{"name":"New customers","data":[156066.03,164681.46,206110.62,121325.59,108114.69,122953.26,66839.26,59963.52,156782.14,170625.27,149582.23,26528.39],"slot":1},{"name":"Guest (no ID)","data":[78441.63,39424.21,95639.11,61146.89,50550.26,67701.48,51379.0,79382.24,63372.11,82645.53,273521.25,210196.58],"color":"muted"}],"fmt":"gbp","stacked":true,"span":2},{"type":"table","title":"Top 12 products by net revenue","sub":"Units and cancellation rate alongside","columns":["Product","Theme","Net revenue","Units sold","Cancellation rate"],"rows":[["Regency Cakestand 3 Tier","Kitchen & dining",176307.69,14704.0,4.2475],["White Hanging Heart T-Light Holder","Lighting & candles",144723.07,54250.0,2.6956],["Jumbo Bag Red Retrospot","Bags & storage",85609.17,47185.0,0.2675],["Assorted Colour Bird Ornament","Garden & outdoor",66119.94,41441.0,0.9369],["Paper Chain Kit 50'S Christmas","Christmas",51607.34,14847.0,0.6088],["Party Bunting","Toys, games & crafts",49455.54,10036.0,0.0658],["Rotating Silver Angels T-Light Hldr","Lighting & candles",46944.6,22382.0,0.6508],["Doormat Union Flag","Home decor",42842.1,6539.0,0.5765],["Red Retrospot Cake Stand","Kitchen & dining",38424.25,3911.0,6.4751],["Doormat Red Retrospot","Home decor",37634.61,5514.0,0.3317],["Jumbo Bag Strawberry","Bags & storage",35494.69,19325.0,0.1885],["Vintage Union Jack Bunting","Home decor",34955.84,4055.0,0.8678]],"colfmt":["text","text","gbpf","int","pct"],"span":2}]},"2011 (to 9 Dec)":{"kpis":[["Net revenue","£9.01m","+2.7% vs 2010 (1 Jan – 9 Dec)"],["Orders","18,223","Average order value £520"],["Registered customers","4,214","Guest checkouts: 14% of revenue"],["Cancellation rate","4.8%","£458.4k of £9.47m gross sales"]],"charts":[{"type":"line","title":"Net revenue by month, 2011 vs 2010","sub":"Dec 2011 runs to the 9th only","labels":["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],"series":[{"name":"2011","data":[578855.19,499464.35,679329.21,482061.93,731004.77,723845.14,676812.08,701289.93,1011339.74,1061701.22,1427124.54,440399.56]},{"name":"2010","data":[604831.79,525334.23,752102.13,636315.67,606299.14,670209.73,615861.59,661640.12,841556.7,1068984.91,1394601.8,758090.5],"color":"muted"}],"fmt":"gbp","span":2},{"type":"hbar","title":"Net revenue by product theme","sub":"Themes are grouped from product descriptions","labels":["Kitchen & dining","Home decor","Bags & storage","Lighting & candles","Cards, wrap & stationery","Toys, games & crafts","Other","Christmas","Garden & outdoor","Jewellery & accessories"],"series":[{"name":"Net revenue","data":[2363017.08,1829977.16,1335497.54,721477.11,650519.58,634622.08,503362.75,456675.78,270617.08,247461.5]}],"fmt":"gbp"},{"type":"hbar","title":"Top 10 export markets","sub":"UK is 84% of net revenue; these are the largest of the rest","labels":["Netherlands","EIRE","Germany","France","Australia","Switzerland","Spain","Belgium","Sweden","Norway"],"series":[{"name":"Net revenue","data":[274725.06,250700.07,188036.22,173587.24,135984.9,51258.13,50042.92,35063.05,32520.11,28505.84]}],"fmt":"gbp"},{"type":"hbar","title":"Cancellation rate by theme","sub":"Cancelled value as % of gross sales","labels":["Cards, wrap & stationery","Bags & storage","Kitchen & dining","Lighting & candles","Toys, games & crafts","Other","Home decor","Christmas","Garden & outdoor","Jewellery & accessories"],"series":[{"name":"Cancellation rate","data":[21.2085,7.0433,3.2252,3.2183,2.6261,2.0568,1.9006,1.7831,1.5254,1.4711]}],"fmt":"pct"},{"type":"bar","title":"Orders by hour of day","sub":"Distinct sale invoices by hour placed (UK time)","labels":["07:00","08:00","09:00","10:00","11:00","12:00","13:00","14:00","15:00","16:00","17:00","18:00","19:00","20:00"],"series":[{"name":"Orders","data":[27.0,539.0,1366.0,2162.0,2187.0,2975.0,2514.0,2249.0,2082.0,1199.0,601.0,173.0,132.0,17.0]}],"fmt":"int"},{"type":"bar","title":"Net revenue by customer type and month","sub":"Returning = first order in an earlier month (data starts Dec 2009, so every customer is new that month)","labels":["Jan 11","Feb 11","Mar 11","Apr 11","May 11","Jun 11","Jul 11","Aug 11","Sep 11","Oct 11","Nov 11","Dec 11"],"series":[{"name":"Returning customers","data":[421320.97,391269.89,498737.18,381559.59,603025.27,558528.84,537942.92,568566.12,829095.75,865144.05,1033780.19,314944.62],"slot":0},{"name":"New customers","data":[50109.37,42748.28,74400.87,39568.18,47288.97,82100.37,42271.81,44039.01,92712.99,95898.44,79321.93,23207.4],"slot":1},{"name":"Guest (no ID)","data":[107424.85,65446.18,106191.16,60934.16,80690.53,83215.93,96597.35,88684.8,89531.0,100658.73,314022.42,102247.54],"color":"muted"}],"fmt":"gbp","stacked":true,"span":2},{"type":"table","title":"Top 12 products by net revenue","sub":"Units and cancellation rate alongside","columns":["Product","Theme","Net revenue","Units sold","Cancellation rate"],"rows":[["Regency Cakestand 3 Tier","Kitchen & dining",137737.33,11774.0,5.9568],["Party Bunting","Toys, games & crafts",97036.14,18046.0,1.2229],["White Hanging Heart T-Light Holder","Lighting & candles",89913.11,34063.0,5.5346],["Jumbo Bag Red Retrospot","Bags & storage",88203.44,46220.0,2.1491],["Rabbit Night Light","Lighting & candles",66661.63,30739.0,0.3116],["Assorted Colour Bird Ornament","Garden & outdoor",54820.07,33999.0,0.246],["Paper Chain Kit 50'S Christmas","Christmas",54527.79,16875.0,2.0473],["Picnic Basket Wicker Small","Bags & storage",49902.66,1763.0,0.7661],["Small Popcorn Holder","Kitchen & dining",48343.67,54161.0,0.7409],["Chilli Lights","Lighting & candles",46240.22,8712.0,0.7506],["Spotty Bunting","Home decor",42665.37,8466.0,1.119],["Jumbo Bag Vintage Doily","Bags & storage",40953.94,20485.0,2.561]],"colfmt":["text","text","gbpf","int","pct"],"span":2}]}}};
+const SLOTS=['--s1','--s2','--s3','--s4','--s5','--s6','--s7','--s8'];
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const charts={};
+function fmt(v,f){if(v===null||v===undefined||Number.isNaN(v))return '–';
+ const a=Math.abs(v);
+ const short=(x,p)=>a>=1e9?(x/1e9).toFixed(1)+'bn':a>=1e6?(x/1e6).toFixed(1)+'m':a>=1e4?(x/1e3).toFixed(0)+'k':x.toLocaleString('en-GB',{maximumFractionDigits:p});
+ switch(f){case 'gbp':return '£'+short(v,0);case 'usd':return '$'+short(v,0);case 'eur':return '€'+short(v,0);
+  case 'usdm':return '$'+v.toLocaleString('en-GB',{maximumFractionDigits:0})+'m';
+  case 'pct':return v.toLocaleString('en-GB',{maximumFractionDigits:1})+'%';
+  case 'dec1':return v.toLocaleString('en-GB',{minimumFractionDigits:1,maximumFractionDigits:1});
+  case 'dec2':return v.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
+  case 'gbpf':return '£'+Math.round(v).toLocaleString('en-GB');case 'usdf':return '$'+Math.round(v).toLocaleString('en-GB');case 'eurf':return '€'+Math.round(v).toLocaleString('en-GB');
+  case 'int':return Math.round(v).toLocaleString('en-GB');
+  case 'year':return String(v);
+  default:return short(v,1);}}
+function colorFor(c,i,s){if(s.color==='muted')return css('--muted');const k=(s.slot!==undefined?s.slot:i);return css(SLOTS[k%8]);}
+function esc(s){return String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));}
+function tableHTML(c){
+ if(c.type==='table'){let h='<table><thead><tr>'+c.columns.map((k,j)=>`<th class="${c.colfmt&&c.colfmt[j]&&c.colfmt[j]!=='text'?'num':''}">${esc(k)}</th>`).join('')+'</tr></thead><tbody>';
+  c.rows.forEach(r=>{h+='<tr>'+r.map((v,j)=>{const f=c.colfmt?c.colfmt[j]:'text';return f&&f!=='text'?`<td class="num">${fmt(v,f)}</td>`:`<td>${esc(v)}</td>`}).join('')+'</tr>'});return h+'</tbody></table>';}
+ if(c.type==='scatter'){let h=`<table><thead><tr><th>${esc(c.pointLabel||'Point')}</th><th class="num">${esc(c.xTitle||'x')}</th><th class="num">${esc(c.yTitle||'y')}</th></tr></thead><tbody>`;
+  c.series.forEach(s=>s.points.forEach(p=>{h+=`<tr><td>${esc(p.label||s.name)}</td><td class="num">${fmt(p.x,c.xfmt)}</td><td class="num">${fmt(p.y,c.fmt)}</td></tr>`}));return h+'</tbody></table>';}
+ let h='<table><thead><tr><th>'+esc(c.catTitle||'')+'</th>'+c.series.map(s=>`<th class="num">${esc(s.name)}</th>`).join('')+'</tr></thead><tbody>';
+ c.labels.forEach((l,i)=>{h+=`<tr><td>${esc(l)}</td>`+c.series.map(s=>`<td class="num">${fmt(s.data[i],c.fmt)}</td>`).join('')+'</tr>'});return h+'</tbody></table>';}
+function build(c,el){
+ const grid=css('--grid'),ink2=css('--ink2'),axis=css('--axis'),surface=css('--surface');
+ const horiz=c.type==='hbar', stacked=!!c.stacked, multi=(c.series||[]).length>1;
+ let type=c.type==='hbar'||c.type==='bar'?'bar':c.type;
+ const ds=(c.series||[]).map((s,i)=>{const col=colorFor(c,i,s);
+  if(type==='scatter')return{label:s.name,data:s.points,backgroundColor:col+'cc',borderColor:surface,borderWidth:1,pointRadius:c.r||4.5,pointHoverRadius:7};
+  if(type==='line')return{label:s.name,data:s.data,borderColor:col,backgroundColor:col,borderWidth:2,pointRadius:c.points===false?0:(c.labels.length>40?0:3),pointHoverRadius:5,tension:0,spanGaps:true,fill:false};
+  return{label:s.name,data:s.data,backgroundColor:s.colors?s.colors.map(k=>k==='muted'?css('--muted'):css(SLOTS[k%8])):col,borderRadius:stacked?0:4,borderSkipped:horiz?'left':'bottom',borderColor:surface,borderWidth:stacked?{top:horiz?0:2,right:horiz?2:0}:0,maxBarThickness:c.thick||28,categoryPercentage:.78,barPercentage:multi&&!stacked?.92:.8};});
+ const valAxis={grid:{color:grid,drawTicks:false},border:{display:false},ticks:{color:ink2,padding:6,precision:(c.fmt==='int'?0:undefined),callback:v=>fmt(v,c.fmt)},stacked,beginAtZero:c.zero!==false,title:{display:!!c.yTitle,text:c.yTitle||'',color:ink2}};
+ if(c.yMax!==undefined)valAxis.max=c.yMax; if(c.yMin!==undefined)valAxis.min=c.yMin;
+ const catAxis={grid:{display:false},border:{color:axis},ticks:{color:ink2,autoSkip:!horiz&&c.labels&&c.labels.length>14,maxRotation:0,font:{size:11}},stacked,title:{display:!!c.xTitle&&type!=='scatter',text:c.xTitle||'',color:ink2}};
+ let scales=horiz?{x:valAxis,y:catAxis}:{x:catAxis,y:valAxis};
+ if(type==='scatter'){scales={x:{type:'linear',grid:{color:grid},border:{display:false},ticks:{color:ink2,callback:v=>fmt(v,c.xfmt)},title:{display:true,text:c.xTitle,color:ink2},min:c.xMin,max:c.xMaxV},y:{grid:{color:grid},border:{display:false},ticks:{color:ink2,callback:v=>fmt(v,c.fmt)},title:{display:true,text:c.yTitle,color:ink2},min:c.yMin,max:c.yMax}};}
+ if(c.type==='line'&&c.yMin!==undefined)scales.y.beginAtZero=false;
+ const cfg={type,data:{labels:c.labels,datasets:ds},options:{indexAxis:horiz?'y':'x',maintainAspectRatio:false,animation:{duration:350},
+  interaction:type==='line'?{mode:'index',intersect:false}:{mode:'nearest',intersect:type==='scatter'},
+  plugins:{legend:{display:multi||!!c.legend,position:'top',align:'start',labels:{color:ink2,boxWidth:10,boxHeight:10,useBorderRadius:true,borderRadius:2,font:{size:12}}},
+   tooltip:{backgroundColor:css('--ink'),titleColor:css('--surface'),bodyColor:css('--surface'),padding:10,cornerRadius:8,
+    callbacks:{label:ctx=>{if(type==='scatter'){const p=ctx.raw;return (p.label?p.label+': ':'')+`${c.xTitle} ${fmt(p.x,c.xfmt)}, ${c.yTitle} ${fmt(p.y,c.fmt)}`;}
+     return (multi?ctx.dataset.label+': ':'')+fmt(horiz?ctx.parsed.x:ctx.parsed.y,c.fmt)+(c.suffix||'');}}}},scales}};
+ if(type==='line')cfg.options.plugins.tooltip.callbacks.title=items=>items[0].label;
+ return new Chart(el,cfg);}
+let current=SPEC.defaultView;
+function render(){const v=SPEC.views[current];
+ document.getElementById('kpis').innerHTML=v.kpis.map(k=>`<div class="kpi"><div class="l">${esc(k[0])}</div><div class="v">${esc(k[1])}</div><div class="n">${esc(k[2]||'')}</div></div>`).join('');
+ Object.values(charts).forEach(ch=>ch.destroy());
+ const g=document.getElementById('grid');g.innerHTML='';
+ v.charts.forEach((c,i)=>{const d=document.createElement('div');d.className='card'+(c.span===2?' span2':'')+(c.tall?' tall':'')+(c.type==='table'?' static':'');
+  d.innerHTML=`<div class="head"><div><h2>${esc(c.title)}</h2><div class="sub">${esc(c.sub||'')}</div></div>${c.type==='table'?'':'<button class="tbtn" aria-pressed="false">Table</button>'}</div>`+(c.type==='table'?'':'<div class="cv"><canvas role="img" aria-label="'+esc(c.title)+'"></canvas></div>')+`<div class="tbl">${tableHTML(c)}</div>`;
+  g.appendChild(d);
+  if(c.type==='hbar'&&c.labels.length>12)d.querySelector('.cv').style.height=Math.max(300,c.labels.length*19+60)+'px';
+  if(c.type!=='table'){charts[i]=build(c,d.querySelector('canvas'));
+   const b=d.querySelector('.tbtn');b.onclick=()=>{const on=d.classList.toggle('showtable');b.textContent=on?'Chart':'Table';b.setAttribute('aria-pressed',on)};}});}
+function setTheme(t){document.documentElement.dataset.theme=t;document.getElementById('tLight').setAttribute('aria-pressed',t==='light');document.getElementById('tDark').setAttribute('aria-pressed',t==='dark');
+ try{localStorage.setItem('mg-theme',t)}catch(e){} render();}
+document.getElementById('tLight').onclick=()=>setTheme('light');document.getElementById('tDark').onclick=()=>setTheme('dark');
+const sel=document.getElementById('view');if(sel)sel.onchange=e=>{current=e.target.value;render();};
+let t0='light';try{t0=localStorage.getItem('mg-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}
+setTheme(t0);
+</script>
+</body>
+</html>

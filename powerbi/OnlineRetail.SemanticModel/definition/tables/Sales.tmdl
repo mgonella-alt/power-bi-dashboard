@@ -1,0 +1,190 @@
+/// Invoice lines (merchandise only): one row per sale or cancellation line, Dec 2009 to Dec 2011.
+table Sales
+
+	/// Value of sale lines (quantity x unit price) before cancellations. Merchandise only: postage, fees and adjustments are excluded.
+	measure 'Gross Sales' = CALCULATE ( SUM ( Sales[Line Value] ), Sales[Line Type] = "Sale" )
+		formatString: \£#,0
+		displayFolder: Revenue
+
+	/// Value of cancelled lines (invoices starting with C), shown as a positive number.
+	measure Cancellations = - CALCULATE ( SUM ( Sales[Line Value] ), Sales[Line Type] = "Cancellation" )
+		formatString: \£#,0
+		displayFolder: Revenue
+
+	/// Gross sales minus cancellations. The headline revenue measure.
+	measure 'Net Revenue' = [Gross Sales] - [Cancellations]
+		formatString: \£#,0
+		displayFolder: Revenue
+
+	/// Cancellations as a share of gross sales.
+	measure 'Cancellation Rate' = DIVIDE ( [Cancellations], [Gross Sales] )
+		formatString: 0.0%
+		displayFolder: Revenue
+
+	/// Number of distinct sale invoices.
+	measure Orders = CALCULATE ( DISTINCTCOUNT ( Sales[Invoice] ), Sales[Line Type] = "Sale" )
+		formatString: #,0
+		displayFolder: Orders
+
+	/// Gross sales per sale invoice.
+	measure 'Average Order Value' = DIVIDE ( [Gross Sales], [Orders] )
+		formatString: \£#,0.00
+		displayFolder: Orders
+
+	/// Units on sale lines.
+	measure 'Units Sold' = CALCULATE ( SUM ( Sales[Quantity] ), Sales[Line Type] = "Sale" )
+		formatString: #,0
+		displayFolder: Orders
+
+	/// Registered customers with at least one sale in the period (guest checkouts have no customer ID and are not counted).
+	measure Customers =
+			CALCULATE (
+			    DISTINCTCOUNT ( Sales[Customer Key] ),
+			    Sales[Line Type] = "Sale",
+			    Customer[Customer Type] = "Registered"
+			)
+		formatString: #,0
+		displayFolder: Customers
+
+	/// Net revenue from registered customers divided by the number of registered customers.
+	measure 'Revenue per Customer' = DIVIDE ( CALCULATE ( [Net Revenue], Customer[Customer Type] = "Registered" ), [Customers] )
+		formatString: \£#,0
+		displayFolder: Customers
+
+	/// Share of net revenue from lines with no customer ID.
+	measure 'Guest Revenue Share' = DIVIDE ( CALCULATE ( [Net Revenue], Customer[Customer Type] = "Guest" ), [Net Revenue] )
+		formatString: 0.0%
+		displayFolder: Customers
+
+	/// Registered customers whose first order falls in the period. December 2009 includes every customer already trading when the data starts.
+	measure 'New Customers' =
+			VAR __Start = MIN ( 'Date'[Date] )
+			VAR __End = MAX ( 'Date'[Date] )
+			RETURN
+			    CALCULATE (
+			        COUNTROWS ( Customer ),
+			        Customer[Customer Type] = "Registered",
+			        Customer[First Order Month] >= __Start,
+			        Customer[First Order Month] <= __End
+			    )
+		formatString: #,0
+		displayFolder: Customers
+
+	/// Net revenue from registered customers whose first order was before the start of the period's first month.
+	measure 'Returning Customer Revenue' =
+			VAR __MonthStart = DATE ( YEAR ( MIN ( 'Date'[Date] ) ), MONTH ( MIN ( 'Date'[Date] ) ), 1 )
+			RETURN
+			    CALCULATE (
+			        [Net Revenue],
+			        Customer[Customer Type] = "Registered",
+			        Customer[First Order Month] < __MonthStart
+			    )
+		formatString: \£#,0
+		displayFolder: Customers
+
+	/// Net revenue from registered customers in the month (or period) of their first order.
+	measure 'New Customer Revenue' = CALCULATE ( [Net Revenue], Customer[Customer Type] = "Registered" ) - [Returning Customer Revenue]
+		formatString: \£#,0
+		displayFolder: Customers
+
+	/// Net revenue for the same period a year earlier, cut at the same day of the year as the last date in the data, so the part-month December 2011 is compared like for like.
+	measure 'Net Revenue (ly)' =
+			VAR __LastDate = CALCULATE ( MAX ( Sales[Date] ), REMOVEFILTERS () )
+			RETURN
+			    CALCULATE (
+			        [Net Revenue],
+			        SAMEPERIODLASTYEAR ( 'Date'[Date] ),
+			        KEEPFILTERS ( 'Date'[Date] <= EDATE ( __LastDate, -12 ) )
+			    )
+		formatString: \£#,0
+		displayFolder: Time intelligence
+
+	/// Year-on-year change in net revenue, like for like.
+	measure 'Net Revenue YoY %' = DIVIDE ( [Net Revenue] - [Net Revenue (ly)], [Net Revenue (ly)] )
+		formatString: 0.0%
+		displayFolder: Time intelligence
+
+	/// Running total of net revenue from 1 January of the year.
+	measure 'Net Revenue (ytd)' = TOTALYTD ( [Net Revenue], 'Date'[Date] )
+		formatString: \£#,0
+		displayFolder: Time intelligence
+
+	/// Cumulative net revenue across the selected dates.
+	measure 'Net Revenue Running Total' =
+			VAR __MaxDate = MAX ( 'Date'[Date] )
+			RETURN
+			    CALCULATE (
+			        [Net Revenue],
+			        FILTER ( ALLSELECTED ( 'Date'[Date] ), 'Date'[Date] <= __MaxDate )
+			    )
+		formatString: \£#,0
+		displayFolder: Time intelligence
+
+	column Invoice
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Invoice
+
+	column 'Date'
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		isHidden
+		summarizeBy: none
+		sourceColumn: Date
+
+	/// Hour of the invoice (UK time).
+	column Hour
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Hour
+
+	column StockCode
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: StockCode
+
+	column 'Customer Key'
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: Customer Key
+
+	column Country
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Country
+
+	column Quantity
+		dataType: int64
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Quantity
+
+	column 'Unit Price'
+		dataType: decimal
+		formatString: \£#,0.00
+		summarizeBy: none
+		sourceColumn: Unit Price
+
+	column 'Line Value'
+		dataType: decimal
+		formatString: \£#,0.00
+		summarizeBy: none
+		sourceColumn: Line Value
+
+	column 'Line Type'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Line Type
+
+	partition Sales = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(Binary.Decompress(File.Contents(DataFolder & "sales_lines.csv.gz"), Compression.GZip), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"Invoice", type text}, {"Date", type date}, {"Hour", Int64.Type}, {"StockCode", type text}, {"Customer Key", Int64.Type}, {"Country", type text}, {"Quantity", Int64.Type}, {"Unit Price", Currency.Type}, {"Line Value", Currency.Type}, {"Line Type", type text}}, "en-GB")
+				in
+				    Typed

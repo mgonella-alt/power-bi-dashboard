@@ -1,0 +1,11 @@
+step,value
+rows_raw,1067371.0
+exact_duplicates_removed,34335.0
+service_fee_postage_lines_excluded,5801.0
+bad_debt_adjustment_invoices_excluded,0.0
+zero_price_lines_excluded,5963.0
+negative_qty_non_cancellation_lines_excluded,0.0
+rows_in_fact,1021272.0
+sale_lines,1003357.0
+cancellation_lines,17915.0
+guest_lines_share,0.2224

@@ -1,0 +1,23 @@
+/// Country of the invoice, grouped into markets.
+table Country
+
+	column Country
+		dataType: string
+		isKey
+		summarizeBy: none
+		sourceColumn: Country
+
+	column Market
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Market
+
+	partition Country = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "countries.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"Country", type text}, {"Market", type text}}, "en-GB")
+				in
+				    Typed

@@ -1,0 +1,16 @@
+relationship 52fdb2b4-6456-52c7-9894-48dc2069567c
+	fromColumn: Sales.'Date'
+	toColumn: 'Date'.'Date'
+
+relationship cd28bc44-40bd-5f65-9f69-e39c5ccfcea5
+	fromColumn: Sales.StockCode
+	toColumn: Product.StockCode
+
+relationship 31b75df0-e7b9-5501-b559-b7d951ef11b6
+	fromColumn: Sales.'Customer Key'
+	toColumn: Customer.'Customer Key'
+
+relationship c5bddd59-4745-5f74-b6c2-375e3b33bc00
+	fromColumn: Sales.Country
+	toColumn: Country.Country
+

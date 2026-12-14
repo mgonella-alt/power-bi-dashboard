@@ -1,0 +1,16 @@
+{
+  "name": "Retail portfolio",
+  "dataColors": [
+    "#2563EB",
+    "#94A3B8",
+    "#F59E0B",
+    "#10B981",
+    "#EF4444",
+    "#8B5CF6",
+    "#0EA5E9",
+    "#EC4899"
+  ],
+  "background": "#FFFFFF",
+  "foreground": "#1F2937",
+  "tableAccent": "#2563EB"
+}
