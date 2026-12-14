@@ -10,6 +10,8 @@ Two years of invoice lines from a UK online gift wholesaler (Dec 2009 – Dec 20
 
 *Power BI Desktop, Overview page with 2011 selected in the Year slicer: like-for-like YoY +2.7%.*
 
+> **Note on the KPI cards:** Power BI's card visual rounds large values, so the cards show £9M, 18K and 4K. The exact 2011 figures are net revenue £9,013,228, 18,223 orders and 4,214 registered customers (the totals row of the Countries table shows the first two). On the Customers page, 6K = 5,852 customers and £3K = £2,795 revenue per customer.
+
 ## The question
 
 Where does a UK online gift wholesaler's revenue come from (months, markets, product themes, customers), how did 2011 compare with 2010 like for like, and how much is lost to cancellations?
@@ -196,7 +198,7 @@ python analysis/make_pbip.py "C:\path\to\data"   # regenerate the Power BI proje
 |---|---|
 | ![Products and cancellations page](images/pbi-products.png) | ![Customers page](images/pbi-customers.png) |
 
-Built and refreshed in Power BI Desktop (November 2026). The web version below uses the same definitions, and its figures match the report (e.g. net revenue £18,927,399, Regency cakestand £314,045, cancellation rate 3.6%).
+Built and refreshed in Power BI Desktop (November 2026). KPI cards round to thousands or millions; exact values are in the tables and in *At a glance* above. The web version below uses the same definitions, and its figures match the report (e.g. net revenue £18,927,399, Regency cakestand £314,045, cancellation rate 3.6%).
 
 ![Web version of the dashboard](images/dashboard.png)
 
