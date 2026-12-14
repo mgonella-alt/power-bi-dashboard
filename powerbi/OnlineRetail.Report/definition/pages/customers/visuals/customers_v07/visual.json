@@ -28,8 +28,7 @@
                 }
               },
               "queryRef": "Customer.Cohort Year",
-              "nativeQueryRef": "Cohort Year",
-              "active": true
+              "nativeQueryRef": "Cohort Year"
             },
             {
               "field": {
@@ -92,7 +91,7 @@
             "direction": "Ascending"
           }
         ],
-        "isDefaultSort": false
+        "isDefaultSort": true
       }
     },
     "visualContainerObjects": {

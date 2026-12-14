@@ -99,8 +99,12 @@ table Sales
 		formatString: \£#,0
 		displayFolder: Time intelligence
 
-	/// Year-on-year change in net revenue, like for like.
-	measure 'Net Revenue YoY %' = DIVIDE ( [Net Revenue] - [Net Revenue (ly)], [Net Revenue (ly)] )
+	/// Year-on-year change in net revenue, like for like. Blank when more than one year is in view (pick a year in the slicer).
+	measure 'Net Revenue YoY %' =
+			IF (
+			    HASONEVALUE ( 'Date'[Year] ),
+			    DIVIDE ( [Net Revenue] - [Net Revenue (ly)], [Net Revenue (ly)] )
+			)
 		formatString: 0.0%
 		displayFolder: Time intelligence
 

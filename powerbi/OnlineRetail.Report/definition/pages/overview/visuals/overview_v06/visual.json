@@ -68,7 +68,7 @@
             "direction": "Descending"
           }
         ],
-        "isDefaultSort": false
+        "isDefaultSort": true
       }
     },
     "visualContainerObjects": {

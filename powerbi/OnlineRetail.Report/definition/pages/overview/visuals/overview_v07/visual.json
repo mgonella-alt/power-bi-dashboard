@@ -28,8 +28,7 @@
                 }
               },
               "queryRef": "Country.Country",
-              "nativeQueryRef": "Country",
-              "active": true
+              "nativeQueryRef": "Country"
             },
             {
               "field": {
@@ -43,8 +42,7 @@
                 }
               },
               "queryRef": "Country.Market",
-              "nativeQueryRef": "Market",
-              "active": true
+              "nativeQueryRef": "Market"
             },
             {
               "field": {
@@ -121,7 +119,7 @@
             "direction": "Descending"
           }
         ],
-        "isDefaultSort": false
+        "isDefaultSort": true
       }
     },
     "visualContainerObjects": {

@@ -152,8 +152,10 @@ MEASURES = [
     ("Net Revenue (ly)",
      "VAR __LastDate = CALCULATE ( MAX ( Sales[Date] ), REMOVEFILTERS () )\nRETURN\n    CALCULATE (\n        [Net Revenue],\n        SAMEPERIODLASTYEAR ( 'Date'[Date] ),\n        KEEPFILTERS ( 'Date'[Date] <= EDATE ( __LastDate, -12 ) )\n    )",
      GBP, "Time intelligence", "Net revenue for the same period a year earlier, cut at the same day of the year as the last date in the data, so the part-month December 2011 is compared like for like."),
-    ("Net Revenue YoY %", "DIVIDE ( [Net Revenue] - [Net Revenue (ly)], [Net Revenue (ly)] )", PCT, "Time intelligence",
-     "Year-on-year change in net revenue, like for like."),
+    ("Net Revenue YoY %",
+     "IF (\n    HASONEVALUE ( 'Date'[Year] ),\n    DIVIDE ( [Net Revenue] - [Net Revenue (ly)], [Net Revenue (ly)] )\n)",
+     PCT, "Time intelligence",
+     "Year-on-year change in net revenue, like for like. Blank when more than one year is in view (pick a year in the slicer)."),
     ("Net Revenue (ytd)", "TOTALYTD ( [Net Revenue], 'Date'[Date] )", GBP, "Time intelligence",
      "Running total of net revenue from 1 January of the year."),
     ("Net Revenue Running Total",
@@ -238,6 +240,7 @@ def lit(v):
 
 
 def col(table_, name, active=True):
+    """Column projection. Table visuals must not carry the "active" flag (Desktop fails to render them)."""
     p = {"field": {"Column": {"Expression": {"SourceRef": {"Entity": table_}}, "Property": name}},
          "queryRef": f"{table_}.{name}", "nativeQueryRef": name}
     if active:
@@ -251,7 +254,7 @@ def mea(name, table_="Sales"):
 
 
 def sort_by(proj, direction="Descending"):
-    return {"sort": [{"field": proj["field"], "direction": direction}], "isDefaultSort": False}
+    return {"sort": [{"field": proj["field"], "direction": direction}], "isDefaultSort": True}
 
 
 def title_objs(text):
@@ -267,6 +270,8 @@ class Page:
         name = f"{self.pid}_v{self.n:02d}"
         visual = {"visualType": vtype, "drillFilterOtherVisuals": True}
         if roles:
+            if vtype == "tableEx":
+                roles = {r: [{k: v for k, v in p.items() if k != "active"} for p in ps] for r, ps in roles.items()}
             visual["query"] = {"queryState": {r: {"projections": ps} for r, ps in roles.items()}}
             if sort:
                 visual["query"]["sortDefinition"] = sort
@@ -300,7 +305,8 @@ class Page:
     def cards(self, measures, x=20, y=78, wdt=1240, h=100):
         return self.add("cardVisual", x, y, wdt, h, roles={"Data": [mea(m) for m in measures]},
                         objects={"layout": [{"properties": {"columnCount": lit(f"{len(measures)}L"),
-                                                            "style": lit("'Cards'")}}]},
+                                                            "style": lit("'Cards'")}}],
+                                 "value": [{"properties": {"displayUnits": lit("1D")}, "selector": {"id": "default"}}]},
                         vco={"title": [{"properties": {"show": lit("false")}}]})
 
     def write(self, base):

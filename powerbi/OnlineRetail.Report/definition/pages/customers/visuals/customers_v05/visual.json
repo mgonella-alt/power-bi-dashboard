@@ -82,7 +82,7 @@
             "direction": "Ascending"
           }
         ],
-        "isDefaultSort": false
+        "isDefaultSort": true
       }
     },
     "visualContainerObjects": {

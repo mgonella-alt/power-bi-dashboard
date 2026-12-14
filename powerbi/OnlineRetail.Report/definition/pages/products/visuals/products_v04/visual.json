@@ -28,8 +28,7 @@
                 }
               },
               "queryRef": "Product.Product",
-              "nativeQueryRef": "Product",
-              "active": true
+              "nativeQueryRef": "Product"
             },
             {
               "field": {
@@ -43,8 +42,7 @@
                 }
               },
               "queryRef": "Product.Theme",
-              "nativeQueryRef": "Theme",
-              "active": true
+              "nativeQueryRef": "Theme"
             },
             {
               "field": {
@@ -107,7 +105,7 @@
             "direction": "Descending"
           }
         ],
-        "isDefaultSort": false
+        "isDefaultSort": true
       }
     },
     "visualContainerObjects": {
